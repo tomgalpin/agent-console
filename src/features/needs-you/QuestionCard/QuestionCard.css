@@ -1,0 +1,107 @@
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 18px;
+}
+
+.question__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.question__from,
+.question__context,
+.question__status,
+.question__own {
+  font: var(--text-small);
+  color: var(--color-muted);
+}
+
+.question__from {
+  font: var(--text-label);
+  font-weight: 400;
+}
+
+.question__text {
+  font: var(--text-heading);
+}
+
+.question__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.question__option {
+  display: flex;
+  flex-direction: column;
+  min-height: 48px;
+  padding: var(--space-2) 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: left;
+  transition:
+    border-color var(--dur-state) var(--ease-out),
+    background-color var(--dur-state) var(--ease-out);
+}
+
+.question__option:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.question__option[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.question__option:disabled {
+  cursor: default;
+}
+
+.question__option:disabled:not([aria-pressed='true']) {
+  opacity: 0.55;
+}
+
+.question__option-label {
+  font-weight: 600;
+}
+
+.question__option-detail {
+  font: var(--text-small);
+  color: var(--color-muted);
+}
+
+.question__status {
+  color: var(--color-accent-text);
+  font-weight: 500;
+}
+
+.question__own {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.question__own-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.question__own-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken);
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.question__own-row input:focus-visible {
+  border-color: var(--color-accent);
+}

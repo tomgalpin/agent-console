@@ -1,0 +1,69 @@
+.needs-you {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-sunken);
+  border-radius: var(--radius-xl);
+}
+
+.needs-you__title {
+  font: var(--text-title);
+}
+
+.needs-you__empty {
+  font: var(--text-small);
+  color: var(--color-muted);
+}
+
+.needs-you__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.needs-you__group-title {
+  font: var(--text-small);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.needs-you__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.needs-you__new {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: var(--text-small);
+  font-weight: 600;
+}
+
+.needs-you__receipt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font: var(--text-small);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.needs-you__receipt svg {
+  flex: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.8;
+}

@@ -1,0 +1,29 @@
+.trace {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: var(--space-3) 18px 14px 48px;
+  list-style: none;
+  background: var(--color-sunken);
+  font: var(--text-small);
+}
+
+.trace--empty {
+  color: var(--color-muted);
+}
+
+.trace__step {
+  animation: trace-step-in var(--dur-enter) var(--ease-out);
+}
+
+.trace__act {
+  color: var(--color-subtle);
+}
+
+@keyframes trace-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}

@@ -1,0 +1,29 @@
+.problem__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 14px 18px 0;
+}
+
+.problem__text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.problem__detail {
+  font: var(--text-small);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.problem__why {
+  padding: 0 18px var(--space-2) 48px;
+}
+
+.problem__error {
+  color: var(--color-fail-text);
+  overflow-wrap: anywhere;
+}

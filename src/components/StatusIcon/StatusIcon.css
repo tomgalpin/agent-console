@@ -1,0 +1,45 @@
+.status {
+  flex: none;
+  stroke-width: 1.6;
+}
+
+.status--queued {
+  stroke: var(--color-subtle);
+}
+
+.status--working .status__ring {
+  stroke: var(--color-border);
+}
+
+.status--working .status__dot {
+  fill: var(--color-text);
+  stroke: none;
+  transform-origin: center;
+  animation: status-breathe var(--dur-breathe) ease-in-out infinite;
+}
+
+.status--waiting {
+  stroke: var(--color-accent);
+}
+
+.status--failed {
+  stroke: var(--color-fail);
+}
+
+.status--retrying {
+  stroke: var(--color-text);
+}
+
+.status--done {
+  stroke: var(--color-muted);
+}
+
+@keyframes status-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}

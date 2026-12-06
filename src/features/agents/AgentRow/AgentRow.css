@@ -1,0 +1,72 @@
+.agent-row__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 10px 10px 10px 18px;
+}
+
+.agent-row__text {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agent-row__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  font-weight: 600;
+}
+
+.agent-row__label {
+  font: var(--text-small);
+  color: var(--color-muted);
+}
+
+.agent-row__status {
+  font: var(--text-small);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.agent-row__status--failed {
+  color: var(--color-fail-text);
+  font-weight: 500;
+}
+
+.agent-row__status--waiting {
+  color: var(--color-accent-text);
+  font-weight: 500;
+}
+
+.agent-row__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-muted);
+  font: var(--text-small);
+  white-space: nowrap;
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+
+.agent-row__toggle:hover {
+  background: var(--color-sunken);
+}
+
+.agent-row__chevron {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.agent-row__toggle[aria-expanded='true'] .agent-row__chevron {
+  transform: rotate(180deg);
+}
