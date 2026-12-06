@@ -6,8 +6,6 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 
 | Cut | Why |
 |---|---|
-| Live conversation mode (stretch goal) | Needs chat-style events the mock doesn't emit; would take time from the approval UX |
-| Multi-turn refinement (stretch goal) | Same: the mock runs one fixed script, so refinement would be fake |
 | Keeping runs across page reloads | One in-memory run is enough to show the state model; persistence adds no judged value |
 | Internationalization | About 45 min for translation-ready strings and a test language; the budget has no spare time |
 
@@ -38,7 +36,7 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 **Trade-off:** Some trace content is shown in two places.
 
 ### D-004 · Cancel a run is kept; the other stretch goals are cut
-**Status:** Accepted · **Milestone:** Planning · **Area:** Scope
+**Status:** Superseded by D-033 and D-034 (M5): both stretch goals were built after all · **Milestone:** Planning · **Area:** Scope
 
 **Decision:** Build "cancel a run" (from the stretch goals); cut live conversation and multi-turn refinement.
 **Why:** Cancel is cheap with the mock's `reset()` and is a real control a user needs. The other two need behaviour the mock doesn't provide and would take time from the approval UX, which carries the most weight.
@@ -208,10 +206,10 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 ### D-025 · The edit sheet is a native modal dialog
 **Status:** Accepted · **Milestone:** M4 · **Area:** Accessibility
 
-**Decision:** Edit draft opens a `<dialog>` with `showModal()`. Focus moves into the message, Tab stays inside the sheet, Esc or Cancel closes it without changes, and the page behind is inert. After saving, focus moves to the approval card, since its Edit button is replaced by "Preparing revision…". Save is disabled until something changes.
+**Decision:** Edit draft opens a `<dialog>` with `showModal()`. Focus moves into the message, Tab never reaches the page behind (it cycles through the sheet and the browser's own toolbar), Esc or Cancel closes it without changes, and the page behind is inert. After saving, focus moves to the approval card, since its Edit button is replaced by "Preparing revision…". Save is disabled until something changes.
 **Why:** The browser provides focus trapping, Esc, inertness and the backdrop correctly, with no library and nothing hand-rolled to get wrong.
 **Alternatives:** A custom modal with a focus-trap library; editing inline in the card (D-007 rejected it).
-**Trade-off:** jsdom has no modal dialog, so tests use a small stand-in and the real focus behaviour needs a click-through.
+**Trade-off:** jsdom has no modal dialog, so unit tests use a small stand-in; the real focus behaviour is checked in a real browser by the e2e suite (D-032), which caught `showModal()` overriding React's `autoFocus`.
 
 ### D-026 · The Result takes the panel's place, and carries its own problem
 **Status:** Accepted · **Milestone:** M5 · **Area:** UX
@@ -260,3 +258,28 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 **Why:** Without it, approving or answering by keyboard drops focus to the top of the page every time, which is the moment the user most needs to carry on to the next decision. It completes D-030 for single cards.
 **Alternatives:** Always focus the heading (predictable, but the user loses their place in a list of three); leave it to the browser (focus lost).
 **Trade-off:** It runs a small check after every render of the panel and relies on detecting lost focus; covered by two app tests that walk the real flow.
+
+### D-032 · A small end-to-end suite for what jsdom can't show
+**Status:** Accepted · **Milestone:** M5 · **Area:** Tooling
+
+**Decision:** Ten Playwright tests in `e2e/`, run with `npm run e2e` in Chromium, each against two builds: the production bundle as handed in, and the dev server. They cover only what the unit suite can't: a whole run by keyboard with focus kept in place (D-030, D-031), the native edit dialog (D-025), saving an edit forcing a fresh approval, the no-flash theme script, the 400px layout, the partial result updating after a retry, and an axe scan (WCAG 2.1 AA) of the empty, waiting and finished screens in both themes. Unit tests render everything in React's StrictMode, as development does.
+**Why:** Every item on the checkpoint's "needs a click-through" list was a real-browser question, and jsdom had already misled once (focus left on a disabled button). Each test layer has a blind spot, and two bugs showed it. The e2e suite's first run found `showModal()` moving focus to the close button, overriding the Message box's `autoFocus`, which jsdom's stand-in dialog couldn't show. Then a click-through found Edit draft doing nothing in development only: StrictMode closed and reopened the dialog, and the browser's late `close` event shut the sheet. The production build doesn't double-mount, so the e2e suite (then production-only) passed, and the unit tests weren't in StrictMode and fired `close` instantly. Now the unit tests run in StrictMode with a `close` event that arrives late like a browser's, and the e2e suite runs against both builds; with that bug put back, both layers fail.
+**Alternatives:** Re-run the unit flows in a browser (slow, and adds nothing); keep clicking through by hand (unrepeatable); e2e against production only (misses dev-only bugs, as it did).
+**Trade-off:** A browser download and a second, slower command (about 8 s for both builds). Chromium only, and it still can't judge feel: flicker and the crossfade remain a human check.
+
+### D-033 · Multi-turn refinement keeps the run it refines
+**Status:** Accepted · **Milestone:** M5 · **Area:** UX
+
+**Decision:** Once a run has output (a result, even a partial one) or was cancelled, the request heading offers **Refine request**. It reopens the request pre-filled; **Run again** starts a new run with the changed text, and the run before it is kept under **Earlier runs** in the Result, with its request and summary, so the two can be compared. **Keep this result** or Esc leaves everything as it was. **New request** still starts from nothing. Earlier runs live in the run state (`history`), carried over only by a refinement.
+**Why:** The brief's stretch goal is "the user modifies the request after first output". The value is in comparing: refining without seeing what came before means remembering it.
+**Alternatives:** Edit the request in place and replace the run (loses the comparison); a full history sidebar (more than one-request sessions need).
+**Trade-off:** The mock runs the same script whatever the request says, so a refined run produces the same result; the interaction is real, the difference in output isn't. Only the request and summary are kept, not each run's agents or receipts.
+
+### D-034 · Live conversation answers from the run's events only
+**Status:** Accepted · **Milestone:** M5 · **Area:** UX
+
+**Decision:** An **Ask the orchestrator** box under the agents takes typed messages and three starter suggestions, and replies after a short pause. The mock has no chat, so a stand-in (`src/state/orchestratorChat.ts`) writes the replies, using only what the events already say: how the run is going, what an agent is doing and its latest step, why it failed, what needs the user. It can retry a failed agent, through the same guarded action as the Try again button. It never approves, edits, answers a question or cancels: those stay on their own controls, and it says so if asked. The box is labelled "Answers come from this run's events".
+**Why:** The brief's stretch goal is chatting with the orchestrator mid-run, but it also rules out writing orchestration logic. Answering from the run's state stays honest, and keeping irreversible actions off the chat keeps the trust model of D-018: nothing irreversible happens from a sentence.
+**Alternatives:** Canned replies that pretend to change the plan (looks like a feature, isn't one); leaving it cut (D-004).
+**Trade-off:** It understands keywords, not language: anything else gets a short list of what it can do. A real orchestrator would replace the one function; the interface wouldn't change.
+

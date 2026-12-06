@@ -1,0 +1,117 @@
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.conversation__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.conversation__title {
+  font: var(--text-heading);
+}
+
+.conversation__note {
+  font: var(--text-small);
+  color: var(--color-muted);
+}
+
+.conversation__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.conversation__message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.conversation__message--you {
+  align-self: flex-end;
+  background: var(--color-sunken);
+}
+
+.conversation__message--orchestrator {
+  align-self: flex-start;
+  background: var(--color-accent-soft);
+}
+
+.conversation__from {
+  font: var(--text-label);
+  color: var(--color-muted);
+}
+
+.conversation__message--orchestrator .conversation__from {
+  color: var(--color-accent-text);
+}
+
+.conversation__text {
+  font: var(--text-body);
+  color: var(--color-text);
+}
+
+.conversation__typing {
+  letter-spacing: 0.2em;
+}
+
+.conversation__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.conversation__suggestion {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text);
+  font: var(--text-small);
+  cursor: pointer;
+}
+
+.conversation__suggestion:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.conversation__form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.conversation__form input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken);
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.conversation__form input:focus-visible {
+  border-color: var(--color-accent);
+}

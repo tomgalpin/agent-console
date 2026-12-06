@@ -96,6 +96,20 @@ export interface Handled {
   since: number;
 }
 
+/** One line of the conversation with the orchestrator (live conversation mode). */
+export interface ChatMessage {
+  id: number;
+  from: 'you' | 'orchestrator';
+  text: string;
+}
+
+/** A run the user refined: kept so the new result can be compared with what came before. */
+export interface PastRun {
+  task: string;
+  result: RunResult | null;
+  cancelled: boolean;
+}
+
 export type RunStatus = 'idle' | 'starting' | 'running' | 'cancelled';
 
 export interface RunState {
@@ -112,11 +126,16 @@ export interface RunState {
   seen: Record<number, true>;
   /** What the user has done in this run, oldest first. */
   handled: Handled[];
+  /** This run's conversation with the orchestrator, oldest first. */
+  conversation: ChatMessage[];
+  /** Earlier runs of this request, oldest first: refinements keep them, a new request clears them. */
+  history: PastRun[];
 }
 
 export type Action =
   | { type: 'event'; event: OrchestratorEvent }
-  | { type: 'run/start'; task: string }
+  /** refine: the user changed the request after seeing output; keep the run that came before. */
+  | { type: 'run/start'; task: string; refine?: boolean }
   | { type: 'run/cancel' }
   | { type: 'run/clear' }
   | { type: 'gate/approve'; agentId: string; revision: number }
@@ -125,4 +144,5 @@ export type Action =
   /** The orchestrator refused a handler call: undo the optimistic pending state. */
   | { type: 'gate/rejected'; agentId: string }
   | { type: 'agent/retry'; agentId: string }
-  | { type: 'agent/retryRejected'; agentId: string };
+  | { type: 'agent/retryRejected'; agentId: string }
+  | { type: 'chat/said'; from: ChatMessage['from']; text: string };

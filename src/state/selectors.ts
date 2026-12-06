@@ -154,7 +154,8 @@ function receiptText(state: RunState, handled: Handled): string {
     return `Approved: ${handled.detail || 'the action'}${revision}`;
   }
   if (handled.kind === 'answered') return `Answered: ${handled.detail}`;
-  return `${name}: retrying (attempt ${handled.detail})`;
+  // Past tense: it stays true after the retry finishes.
+  return `Retried ${name.toLowerCase()} (attempt ${handled.detail})`;
 }
 
 /** Wording for an approval, by action. Unknown actions get a plain, safe fallback. */
@@ -188,6 +189,38 @@ export interface ResultView {
   /** Why the result is partial, and which agent can be retried. */
   problems: { id: string; agentId: string; from: string; detail: string }[];
   sources: string[];
+}
+
+/** The user's message is waiting for the orchestrator's reply. */
+export function selectAwaitingReply(state: RunState): boolean {
+  return state.conversation.at(-1)?.from === 'you';
+}
+
+/**
+ * Multi-turn refinement is offered once there's output to refine: a result (even a
+ * partial one, even while a retry updates it), or a run the user cancelled.
+ */
+export function selectCanRefine(state: RunState): boolean {
+  const phase = selectPhase(state);
+  return phase === 'cancelled' || (Boolean(state.result) && phase !== 'starting');
+}
+
+export interface EarlierRun {
+  run: number;
+  task: string;
+  /** The result's summary, or what happened instead. */
+  outcome: string;
+  partial: boolean;
+}
+
+/** Runs the user refined, newest first, for comparison with the current result. */
+export function selectEarlierRuns(state: RunState): EarlierRun[] {
+  return state.history
+    .map((past, index) => {
+      const outcome = past.result?.summary ?? (past.cancelled ? 'Cancelled before a result.' : 'No result.');
+      return { run: index + 1, task: past.task, outcome, partial: Boolean(past.result?.degraded) };
+    })
+    .reverse();
 }
 
 export function selectResultView(state: RunState): ResultView | null {

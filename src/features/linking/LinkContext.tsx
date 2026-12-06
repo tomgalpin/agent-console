@@ -3,11 +3,11 @@
  * in Needs you, and the other way round. Interface-only state, so it lives here and
  * not in the run store.
  */
-import { createContext, useContext, useMemo, useState, type FocusEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type FocusEvent, type ReactNode, type SetStateAction } from 'react';
 
 interface LinkValue {
   linkedId: string | null;
-  setLinked: (agentId: string | null) => void;
+  setLinked: Dispatch<SetStateAction<string | null>>;
 }
 
 const LinkContext = createContext<LinkValue>({ linkedId: null, setLinked: () => {} });
@@ -20,6 +20,16 @@ export function LinkProvider({ children }: { children: ReactNode }) {
 
 export function useLink() {
   return useContext(LinkContext);
+}
+
+/**
+ * A card that leaves while pointed at or focused never gets its pointer-leave or blur,
+ * so it clears its own link as it goes. Otherwise the row stays highlighted for a card
+ * that no longer exists. Only its own link: another one set since is left alone.
+ */
+export function useUnlinkOnUnmount(agentId: string) {
+  const { setLinked } = useLink();
+  useEffect(() => () => setLinked((current) => (current === agentId ? null : current)), [agentId, setLinked]);
 }
 
 /** Event handlers that link an element to its agent while pointed at or focused. */

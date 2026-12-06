@@ -26,6 +26,8 @@ export const initialState: RunState = {
   lastSeq: 0,
   seen: {},
   handled: [],
+  conversation: [],
+  history: [],
 };
 
 function addHandled(before: RunState, after: RunState, entry: Omit<Handled, 'key'>): RunState {
@@ -200,9 +202,22 @@ export function reducer(state: RunState, action: Action): RunState {
       };
     }
 
-    case 'run/start':
-      // The mock restarts seq at 1 for every run, so nothing carries over.
-      return { ...initialState, status: 'starting', task: action.task };
+    case 'run/start': {
+      // The mock restarts seq at 1 for every run, so nothing carries over, except, when
+      // refining, the run being refined, kept for comparison.
+      const keep = action.refine && state.status !== 'idle';
+      const history = keep
+        ? [...state.history, { task: state.task, result: state.result, cancelled: state.status === 'cancelled' }]
+        : [];
+      return { ...initialState, status: 'starting', task: action.task, history };
+    }
+
+    case 'chat/said': {
+      const text = action.text.trim();
+      if (state.status === 'idle' || !text) return state;
+      const message = { id: state.conversation.length + 1, from: action.from, text };
+      return { ...state, conversation: [...state.conversation, message] };
+    }
 
     case 'run/cancel':
       return state.status === 'idle' ? state : { ...state, status: 'cancelled' };

@@ -53,4 +53,54 @@ describe('RequestForm', () => {
     act(() => store.clear());
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
+
+  describe('refinement (D-033)', () => {
+    async function finished() {
+      const view = renderWithRun(<RequestForm />);
+      await user().click(screen.getByRole('button', { name: 'Start' }));
+      act(() => vi.runAllTimers());
+      act(() => {
+        view.store.approve('agent_drafting', 1);
+        view.store.answer('agent_scheduling', 'week_of_9_mar');
+      });
+      act(() => vi.runAllTimers());
+      return view;
+    }
+
+    it('is not offered until there is output', async () => {
+      renderWithRun(<RequestForm />);
+      await user().click(screen.getByRole('button', { name: 'Start' }));
+      expect(screen.queryByRole('button', { name: 'Refine request' })).toBeNull();
+    });
+
+    it('reopens the request, prefilled and focused, and runs the change keeping the old run', async () => {
+      const { store } = await finished();
+      const task = store.getState().task;
+      await user().click(screen.getByRole('button', { name: 'Refine request' }));
+      const input = screen.getByLabelText('Refine your request');
+      expect(input).toHaveValue(task);
+      expect(input).toHaveFocus();
+
+      await user().type(input, ' Keep it short.');
+      await user().click(screen.getByRole('button', { name: 'Run again' }));
+      expect(store.getState().task).toBe(`${task} Keep it short.`);
+      expect(store.getState().history).toHaveLength(1);
+      expect(screen.getByText('Your request · refined, run 2')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: `${task} Keep it short.` })).toBeInTheDocument();
+    });
+
+    it('Esc or Keep this result leaves the run alone and returns focus to Refine', async () => {
+      const { store } = await finished();
+      await user().click(screen.getByRole('button', { name: 'Refine request' }));
+      await user().keyboard('{Escape}');
+      expect(screen.queryByLabelText('Refine your request')).toBeNull();
+      await act(async () => vi.advanceTimersByTime(20));
+      expect(screen.getByRole('button', { name: 'Refine request' })).toHaveFocus();
+
+      await user().click(screen.getByRole('button', { name: 'Refine request' }));
+      await user().click(screen.getByRole('button', { name: 'Keep this result' }));
+      expect(store.getState().history).toEqual([]);
+    });
+  });
 });
+

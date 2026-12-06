@@ -81,10 +81,10 @@ describe('NeedsYouPanel', () => {
       store.answer('agent_scheduling', 'week_of_9_mar');
     });
     const handled = () => within(screen.getByRole('region', { name: 'Handled' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(handled()).toEqual(['Research: retrying (attempt 2)']);
+    expect(handled()).toEqual(['Retried research (attempt 2)']);
     flush();
     expect(handled()).toEqual([
-      'Research: retrying (attempt 2)',
+      'Retried research (attempt 2)',
       'Approved: Northwind renewal — security sign-off and next steps',
       'Answered: week_of_9_mar',
     ]);

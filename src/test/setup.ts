@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { MotionGlobalConfig } from 'motion';
 import { afterEach, vi } from 'vitest';
+
+// Every render runs in StrictMode, as main.tsx does in development: effects mount,
+// unmount and mount again. This is what catches dev-only bugs like the edit sheet
+// closing itself as it opened (D-032).
+configure({ reactStrictMode: true });
 
 // Cards appear and leave instantly in tests; the animations are checked by eye.
 MotionGlobalConfig.skipAnimations = true;
@@ -14,7 +19,8 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');
-    this.dispatchEvent(new Event('close'));
+    // Browsers fire `close` in a later task, not during close(); match that.
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
   };
 }
 

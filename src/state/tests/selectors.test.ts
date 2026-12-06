@@ -7,6 +7,9 @@ import {
   recentSteps,
   runHeadline,
   selectAttention,
+  selectAwaitingReply,
+  selectCanRefine,
+  selectEarlierRuns,
   selectResultIsUpdating,
   selectResultView,
   selectShowResult,
@@ -144,5 +147,44 @@ describe('result view', () => {
 
   it('collects unique sources across items', () => {
     expect(selectResultView(run(plan(), result(40)))?.sources).toEqual(['Jira']);
+  });
+});
+
+describe('refinement and conversation views (D-033, D-034)', () => {
+  it('offers Refine once there is output, or after a cancel, but not while starting', () => {
+    expect(selectCanRefine(run())).toBe(false);
+    expect(selectCanRefine(run(plan(), confirm(5)))).toBe(false);
+    expect(selectCanRefine(run(plan(), result(9, true)))).toBe(true);
+    expect(selectCanRefine(run(plan(), { type: 'run/cancel' }))).toBe(true);
+  });
+
+  it('lists earlier runs newest first, each with its result’s summary', () => {
+    let state = run(plan(), result(9, true));
+    state = reducer(state, { type: 'run/start', task: 'Second', refine: true });
+    state = reducer(state, { type: 'run/cancel' });
+    state = reducer(state, { type: 'run/start', task: 'Third', refine: true });
+    expect(selectEarlierRuns(state)).toEqual([
+      { run: 2, task: 'Second', outcome: 'Cancelled before a result.', partial: false },
+      { run: 1, task: 'Test task', outcome: 'Partial result.', partial: true },
+    ]);
+  });
+
+  it('a new request, not a refinement, starts with no history', () => {
+    const state = reducer(run(plan(), result(9)), { type: 'run/start', task: 'New' });
+    expect(state.history).toEqual([]);
+  });
+
+  it('knows when the orchestrator owes a reply', () => {
+    let state = reducer(run(), { type: 'chat/said', from: 'you', text: 'Hi' });
+    expect(selectAwaitingReply(state)).toBe(true);
+    state = reducer(state, { type: 'chat/said', from: 'orchestrator', text: 'Hello' });
+    expect(selectAwaitingReply(state)).toBe(false);
+    expect(state.conversation.map((m) => m.id)).toEqual([1, 2]);
+  });
+
+  it('keeps no conversation outside a run, and none that is blank', () => {
+    expect(reducer(initialState, { type: 'chat/said', from: 'you', text: 'Hi' })).toBe(initialState);
+    const state = run();
+    expect(reducer(state, { type: 'chat/said', from: 'you', text: '  ' })).toBe(state);
   });
 });

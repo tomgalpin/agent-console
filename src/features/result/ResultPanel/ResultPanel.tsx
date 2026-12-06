@@ -3,7 +3,7 @@ import { Badge } from '../../../components/Badge/Badge';
 import { Button } from '../../../components/Button/Button';
 import { StatusIcon } from '../../../components/StatusIcon/StatusIcon';
 import { useRunState, useRunStore } from '../../../state/RunContext';
-import { selectReceipts, selectResultView } from '../../../state/selectors';
+import { selectEarlierRuns, selectReceipts, selectResultView } from '../../../state/selectors';
 import { useClaimLostFocus } from '../../../hooks/useClaimLostFocus';
 import './ResultPanel.css';
 
@@ -17,6 +17,7 @@ export function ResultPanel() {
   const store = useRunStore();
   const view = useMemo(() => selectResultView(state), [state]);
   const receipts = useMemo(() => selectReceipts(state), [state]);
+  const earlier = useMemo(() => selectEarlierRuns(state), [state]);
   const headingRef = useClaimLostFocus<HTMLHeadingElement>();
   if (!view) return null;
 
@@ -43,8 +44,14 @@ export function ResultPanel() {
           <div key={problem.id} className="result__problem">
             <StatusIcon status={view.updating ? 'retrying' : 'failed'} />
             <p className="result__problem-text">
-              <strong>{view.updating ? `${problem.from} is trying again.` : 'Partial result.'}</strong>{' '}
-              {view.updating ? 'This result will update when it finishes.' : problem.detail}
+              {/* Not partial: the Partial badge says that, and the summary often opens with it. */}
+              {view.updating ? (
+                <>
+                  <strong>{problem.from} is trying again.</strong> This result will update when it finishes.
+                </>
+              ) : (
+                problem.detail
+              )}
             </p>
             {!view.updating && (
               <Button variant="inverse" size="sm" onClick={() => store.retry(problem.agentId)}>
@@ -91,6 +98,25 @@ export function ResultPanel() {
               <li key={receipt.key}>{receipt.text}</li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {earlier.length > 0 && (
+        // Multi-turn refinement (D-033): what came before, to compare with this result.
+        <section className="result__earlier" aria-label="Earlier runs">
+          <h3 className="result__decided-title">Earlier runs</h3>
+          <ol>
+            {earlier.map((past) => (
+              <li key={past.run} className="result__earlier-run">
+                <span className="result__earlier-label">
+                  Run {past.run}
+                  {past.partial && <Badge tone="irreversible">Partial</Badge>}
+                </span>
+                <span className="result__earlier-task">“{past.task}”</span>
+                <span className="result__earlier-outcome">{past.outcome}</span>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
     </aside>

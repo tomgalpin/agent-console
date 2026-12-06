@@ -3,6 +3,7 @@ import { AppHeader } from './components/AppHeader/AppHeader';
 import { Button } from './components/Button/Button';
 import { StatusIcon } from './components/StatusIcon/StatusIcon';
 import { AgentList } from './features/agents/AgentList/AgentList';
+import { Conversation } from './features/conversation/Conversation/Conversation';
 import { LinkProvider } from './features/linking/LinkContext';
 import { NeedsYouPanel } from './features/needs-you/NeedsYouPanel/NeedsYouPanel';
 import { ResultPanel } from './features/result/ResultPanel/ResultPanel';
@@ -44,7 +45,10 @@ export function App() {
         <RequestForm />
         <LinkProvider>
           <div className="console__columns">
-            <AgentList />
+            <div className="console__main">
+              <AgentList />
+              <Conversation />
+            </div>
             {/* D-002: the panel turns into the Result when the run settles. */}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div

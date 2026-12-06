@@ -5,7 +5,7 @@ import { Card, CardBody, CardFoot, CardHead } from '../../../components/Card/Car
 import { useRunStore } from '../../../state/RunContext';
 import { agentName, approvalCopy } from '../../../state/selectors';
 import type { Agent, ConfirmationGate } from '../../../state/types';
-import { linkHandlers, useLink } from '../../linking/LinkContext';
+import { linkHandlers, useLink, useUnlinkOnUnmount } from '../../linking/LinkContext';
 import { EditSheet } from '../EditSheet/EditSheet';
 import { WhyList } from '../WhyList/WhyList';
 import './ApprovalCard.css';
@@ -29,6 +29,7 @@ interface ApprovalCardProps {
 export function ApprovalCard({ agent, gate }: ApprovalCardProps) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
+  useUnlinkOnUnmount(agent.id);
   const [fullOpen, setFullOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const cardRef = useRef<HTMLElement>(null);

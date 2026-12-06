@@ -38,7 +38,7 @@ describe('ResultPanel', () => {
   it('lists what the user decided', () => {
     finish(true);
     expect(within(screen.getByRole('region', { name: 'What you decided' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Research: retrying (attempt 2)',
+      'Retried research (attempt 2)',
       'Approved: Northwind renewal — security sign-off and next steps',
       'Answered: week_of_9_mar',
     ]);
@@ -50,10 +50,32 @@ describe('ResultPanel', () => {
     expect(screen.queryByRole('heading', { level: 3, name: /^Partial result/ })).toBeNull(); // no duplicate headline
     expect(screen.getByText(/research agent failed \(Jira fetch timed out\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try research again' })).toBeInTheDocument();
+    // Said once, by the summary; the banner explains what is missing instead.
+    expect(screen.getAllByText(/Partial result\./)).toHaveLength(1);
   });
 
   it('announces when the run has finished', () => {
     finish(true);
     expect(screen.getByText('The run finished. The result is ready.')).toHaveAttribute('aria-live', 'polite');
   });
+
+  it('lists earlier runs after a refinement, to compare with this result (D-033)', () => {
+    const view = finish(false);
+    act(() => view.store.refine('Shorter, please'));
+    runAgainToResult(view.store);
+    const earlier = screen.getByRole('region', { name: 'Earlier runs' });
+    expect(earlier).toHaveTextContent('Run 1');
+    expect(earlier).toHaveTextContent('Partial');
+    expect(within(earlier).getByText('“task”')).toBeInTheDocument(); // runUntilParked starts the run as 'task'
+  });
 });
+
+function runAgainToResult(store: ReturnType<typeof renderWithRun>['store']) {
+  flush();
+  act(() => {
+    store.approve('agent_drafting', 1);
+    store.answer('agent_scheduling', 'week_of_9_mar');
+  });
+  flush();
+}
+

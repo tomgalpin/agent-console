@@ -153,6 +153,47 @@ describe('App (M3)', () => {
     expect(document.body).toHaveFocus();
   });
 
+  it('talks with the orchestrator mid-run, and retries from the conversation (D-034)', async () => {
+    renderWithRun(<App />);
+    await user().click(screen.getByRole('button', { name: 'Start' }));
+    flush();
+    const chat = screen.getByRole('region', { name: 'Ask the orchestrator' });
+    await user().type(within(chat).getByLabelText('Message the orchestrator'), 'retry research{Enter}');
+    flush();
+    expect(within(chat).getByText('Retrying research. Attempt 2 is starting.')).toBeInTheDocument();
+    // The same retry as the button: its card leaves and a receipt stays.
+    expect(screen.queryByRole('article', { name: 'Research couldn’t finish' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Agents' })).getByText('Attempt 2')).toBeInTheDocument();
+  });
+
+  it('refines the request after a result and keeps the first run for comparison (D-033)', async () => {
+    renderWithRun(<App />);
+    await user().click(screen.getByRole('button', { name: 'Start' }));
+    flush();
+    await user().click(screen.getByRole('button', { name: 'Send email' }));
+    await user().click(screen.getByRole('button', { name: /Week of 9 Mar/ }));
+    flush();
+    await settleExits();
+
+    await user().click(screen.getByRole('button', { name: 'Refine request' }));
+    await user().type(screen.getByLabelText('Refine your request'), ' Keep it short.{Enter}');
+    flush();
+    await user().click(screen.getByRole('button', { name: 'Send email' }));
+    await user().click(screen.getByRole('button', { name: /Week of 9 Mar/ }));
+    flush();
+    await settleExits();
+
+    const result = screen.getByRole('complementary', { name: 'Result' });
+    expect(within(result).getByRole('region', { name: 'Earlier runs' })).toHaveTextContent('Run 1');
+    expect(screen.getByText('Your request · refined, run 2')).toBeInTheDocument();
+
+    // A new request starts from scratch.
+    await user().click(screen.getByRole('button', { name: 'New request' }));
+    await user().click(screen.getByRole('button', { name: 'Start' }));
+    flush();
+    expect(screen.getByText('Your request')).toBeInTheDocument();
+  });
+
   it('says what cancelling means for actions already taken', async () => {
     renderWithRun(<App />);
     await user().click(screen.getByRole('button', { name: 'Start' }));

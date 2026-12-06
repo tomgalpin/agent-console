@@ -4,7 +4,7 @@ import { Card } from '../../../components/Card/Card';
 import { useRunStore } from '../../../state/RunContext';
 import { agentName } from '../../../state/selectors';
 import type { Agent, EscalationGate } from '../../../state/types';
-import { linkHandlers, useLink } from '../../linking/LinkContext';
+import { linkHandlers, useLink, useUnlinkOnUnmount } from '../../linking/LinkContext';
 import { WhyList } from '../WhyList/WhyList';
 import './QuestionCard.css';
 
@@ -17,6 +17,7 @@ interface QuestionCardProps {
 export function QuestionCard({ agent, gate }: QuestionCardProps) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
+  useUnlinkOnUnmount(agent.id);
   const [text, setText] = useState('');
   const inputId = useId();
   const answered = gate.pending?.answer;

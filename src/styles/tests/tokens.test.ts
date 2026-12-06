@@ -73,7 +73,7 @@ describe('contrast (WCAG AA, 4.5:1 for text)', () => {
     ['text', 'bg'], ['text', 'surface'], ['text', 'sunken'],
     ['muted', 'bg'], ['muted', 'surface'], ['muted', 'sunken'],
     ['subtle', 'surface'], ['subtle', 'sunken'],
-    ['accent-text', 'accent-soft'], ['accent-text', 'surface'], ['accent-text', 'sunken'],
+    ['accent-text', 'accent-soft'], ['text', 'accent-soft'], ['accent-text', 'surface'], ['accent-text', 'sunken'],
     ['on-accent', 'accent'],
     ['fail-text', 'fail-soft'], ['fail-text', 'surface'],
     ['bg', 'text'],

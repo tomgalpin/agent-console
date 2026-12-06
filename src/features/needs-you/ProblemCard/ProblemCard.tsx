@@ -4,7 +4,7 @@ import { StatusIcon } from '../../../components/StatusIcon/StatusIcon';
 import { useRunStore } from '../../../state/RunContext';
 import { agentName } from '../../../state/selectors';
 import type { Agent } from '../../../state/types';
-import { linkHandlers, useLink } from '../../linking/LinkContext';
+import { linkHandlers, useLink, useUnlinkOnUnmount } from '../../linking/LinkContext';
 import { WhyList } from '../WhyList/WhyList';
 import './ProblemCard.css';
 
@@ -12,6 +12,7 @@ import './ProblemCard.css';
 export function ProblemCard({ agent }: { agent: Agent }) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
+  useUnlinkOnUnmount(agent.id);
   const name = agentName(agent);
   const canRetry = agent.error?.retryable !== false;
 

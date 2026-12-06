@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockOrchestrator } from '../../../mock/orchestrator.js';
-import { createRunStore, type RunStore } from '../runStore';
+import { createRunStore, REPLY_DELAY_MS, type RunStore } from '../runStore';
 import { displayStatus, selectAgents, selectAttention, selectPhase } from '../selectors';
 import type { ConfirmationGate, EscalationGate } from '../types';
 
@@ -213,5 +213,81 @@ describe('run store with the real mock', () => {
     const frozen = state();
     settle();
     expect(state()).toBe(frozen);
+  });
+});
+
+describe('live conversation (D-034)', () => {
+  it('replies after a short pause, from the run as it is then', () => {
+    store.start('task');
+    settle();
+    expect(store.ask('What needs me?')).toBe(true);
+    expect(state().conversation.map((m) => m.from)).toEqual(['you']);
+    vi.advanceTimersByTime(REPLY_DELAY_MS);
+    expect(state().conversation.map((m) => m.from)).toEqual(['you', 'orchestrator']);
+    expect(state().conversation[1]?.text).toMatch(/^3 things need you/);
+  });
+
+  it('retries through the same guarded path as the button', () => {
+    store.start('task');
+    settle();
+    store.ask('retry research');
+    vi.advanceTimersByTime(REPLY_DELAY_MS);
+    expect(agent(R).retryRequested).toBe(true);
+    expect(state().handled.at(-1)).toMatchObject({ kind: 'retried', agentId: R });
+    settle();
+    expect(agent(R).attempt).toBe(2);
+  });
+
+  it('ignores empty messages and messages before a run', () => {
+    expect(store.ask('hello')).toBe(false);
+    store.start('task');
+    expect(store.ask('   ')).toBe(false);
+  });
+
+  it('drops a pending reply when the run changes', () => {
+    store.start('task');
+    settle();
+    store.ask('How’s it going?');
+    store.start('another task');
+    vi.advanceTimersByTime(REPLY_DELAY_MS);
+    expect(state().conversation).toEqual([]);
+  });
+});
+
+describe('multi-turn refinement (D-033)', () => {
+  it('runs the changed request and keeps the run it refined', () => {
+    store.start('first request');
+    settle();
+    store.approve(D, confirmation().revision);
+    store.answer(S, escalation().options[0]!);
+    settle();
+    const first = state().result;
+    expect(first?.degraded).toBe(true);
+
+    expect(store.refine('  second request  ')).toBe(true);
+    expect(state().task).toBe('second request');
+    expect(state().history).toEqual([{ task: 'first request', result: first, cancelled: false }]);
+    settle();
+    expect(selectAgents(state())).toHaveLength(3);
+  });
+
+  it('keeps every earlier run, and a new request clears them', () => {
+    store.start('one');
+    store.cancel();
+    store.refine('two');
+    store.refine('three');
+    expect(state().history.map((h) => [h.task, h.cancelled])).toEqual([
+      ['one', true],
+      ['two', false],
+    ]);
+    store.start('fresh');
+    expect(state().history).toEqual([]);
+  });
+
+  it('does nothing without a run or a request', () => {
+    expect(store.refine('anything')).toBe(false);
+    store.start('task');
+    expect(store.refine('  ')).toBe(false);
+    expect(state().history).toEqual([]);
   });
 });

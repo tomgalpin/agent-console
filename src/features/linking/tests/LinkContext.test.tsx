@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentList } from '../../agents/AgentList/AgentList';
 import { NeedsYouPanel } from '../../needs-you/NeedsYouPanel/NeedsYouPanel';
 import { renderWithRun } from '../../../test/renderWithRun';
-import { runUntilParked } from '../../../test/runUntilParked';
+import { runUntilParked, settleExits } from '../../../test/runUntilParked';
 import { LinkProvider } from '../LinkContext';
 
 beforeEach(() => vi.useFakeTimers());
@@ -39,4 +39,27 @@ describe('row ↔ card linking', () => {
     expect(row('Research')).toHaveClass('card--highlighted');
     expect(row('Drafting')).not.toHaveClass('card--highlighted');
   });
+
+  it('drops the highlight when the card it came from leaves while pointed at', async () => {
+    const { store } = setup();
+    const card = screen.getByRole('article', { name: /^Which week/ });
+    fireEvent.pointerEnter(card);
+    expect(row('Scheduling')).toHaveClass('card--highlighted');
+
+    // Answering removes the card without a pointer-leave ever firing on it.
+    act(() => store.answer('agent_scheduling', 'week_of_9_mar'));
+    await settleExits();
+    expect(screen.queryByRole('article', { name: /^Which week/ })).toBeNull();
+    expect(row('Scheduling')).not.toHaveClass('card--highlighted');
+  });
+
+  it('keeps a highlight that another card set since', async () => {
+    const { store } = setup();
+    fireEvent.pointerEnter(screen.getByRole('article', { name: /^Which week/ }));
+    fireEvent.pointerEnter(screen.getByRole('article', { name: /^Send this email\?/ }));
+    act(() => store.answer('agent_scheduling', 'week_of_9_mar'));
+    await settleExits();
+    expect(row('Drafting')).toHaveClass('card--highlighted');
+  });
 });
+
