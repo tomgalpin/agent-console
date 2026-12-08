@@ -63,7 +63,7 @@ export const AgentRow = memo(function AgentRow({ agent, onRetry, linked = false,
           onClick={() => setOpen((value) => !value)}
         >
           <span className="visually-hidden">{open ? 'Hide' : 'Show'} steps for {agentName(agent)}: </span>
-          {count === 0 ? 'Steps' : `${count} ${count === 1 ? 'step' : 'steps'}`}
+          {count === 0 ? 'Steps' : `${count.toLocaleString('en-GB')} ${count === 1 ? 'step' : 'steps'}`}
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="agent-row__chevron">
             <path d="M3 4.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

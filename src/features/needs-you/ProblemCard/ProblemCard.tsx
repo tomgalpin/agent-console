@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { StatusIcon } from '../../../components/StatusIcon/StatusIcon';
@@ -8,8 +9,11 @@ import { linkHandlers, useLink, useUnlinkOnUnmount } from '../../linking/LinkCon
 import { WhyList } from '../WhyList/WhyList';
 import './ProblemCard.css';
 
-/** A failed agent in Needs you (D-006): what broke, what it costs, and Try again. */
-export function ProblemCard({ agent }: { agent: Agent }) {
+/**
+ * A failed agent in Needs you (D-006): what broke, what it costs, and Try again.
+ * Memoised: another agent's events don't re-render it (D-035).
+ */
+export const ProblemCard = memo(function ProblemCard({ agent }: { agent: Agent }) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
   useUnlinkOnUnmount(agent.id);
@@ -47,4 +51,4 @@ export function ProblemCard({ agent }: { agent: Agent }) {
       </div>
     </Card>
   );
-}
+});

@@ -80,4 +80,11 @@ describe('AgentRow', () => {
     await userEvent.click(screen.getByRole('button', { name: /Show steps/ }));
     expect(screen.getByText(/No steps yet/)).toBeInTheDocument();
   });
+
+  it('counts a long trace the way the trace does, with a thousands separator (D-035)', () => {
+    const agent = agentOf(run(plan()), R);
+    const steps = Array.from({ length: 3297 }, (_, i) => ({ seq: i + 1, ts: '', act: 'read' as const, detail: `item ${i + 1}` }));
+    render(<AgentRow agent={{ ...agent, steps }} onRetry={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Show steps for Research/ })).toHaveTextContent('3,297 steps');
+  });
 });

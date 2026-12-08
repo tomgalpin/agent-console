@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { memo, useId, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { useRunStore } from '../../../state/RunContext';
@@ -13,8 +13,11 @@ interface QuestionCardProps {
   gate: EscalationGate;
 }
 
-/** An escalation: the agent's question, its options, or an answer in the user's own words. */
-export function QuestionCard({ agent, gate }: QuestionCardProps) {
+/**
+ * An escalation: the agent's question, its options, or an answer in the user's own words.
+ * Memoised, like every card here: another agent's events don't re-render it (D-035).
+ */
+export const QuestionCard = memo(function QuestionCard({ agent, gate }: QuestionCardProps) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
   useUnlinkOnUnmount(agent.id);
@@ -76,4 +79,4 @@ export function QuestionCard({ agent, gate }: QuestionCardProps) {
       <WhyList agent={agent} label="What it found" />
     </Card>
   );
-}
+});

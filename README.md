@@ -103,7 +103,7 @@ npm run preview      # serve that build on http://127.0.0.1:4173
 
 ## Design decisions
 
-Every decision, with the alternatives and the trade-off, is in [`docs/decisions.md`](docs/decisions.md) (D-001 to D-034). The ones that shape the product:
+Every decision, with the alternatives and the trade-off, is in [`docs/decisions.md`](docs/decisions.md) (D-001 to D-035). The ones that shape the product:
 
 | Decision | Why |
 |---|---|
@@ -119,7 +119,33 @@ Every decision, with the alternatives and the trade-off, is in [`docs/decisions.
 | **Focus is never lost** (D-030, D-031) | When a card leaves, focus moves to the card in its place; when the panel becomes the Result, to its heading. |
 | **A conversation that only reports and retries** (D-034) | The brief rules out writing orchestration logic, so replies come from the run's own events. Keeping approvals off the chat means nothing irreversible happens from a sentence. |
 | **Refining keeps the run before** (D-033) | Refining is about comparing; the earlier request and its result stay in view. |
+| **Built for long runs** (D-035) | A stress test found the breaking point: a trace with thousands of steps. It now opens on the latest 50, with earlier steps a page at a time, and Needs you cards ignore other agents' events. |
 | **Honest wording** (D-021, D-027) | Agents' own status lines are shown as written; the console's words are for your moments. Cancelling says what it can't undo. |
+
+## What I cut and why
+
+The brief's scope is larger than 8 hours on purpose. What I left out:
+
+| Cut | Why |
+|---|---|
+| **Keeping runs across reloads** | One in-memory run is enough to show the state model; persistence adds no judged value. |
+| **Internationalization** | Translation-ready strings and a test language would have cost time the budget didn't have. Copy is centralised enough to extract later (D-013). |
+| **Auto-opening a failed agent's trace** | Nothing on the page moves on its own; the failure is already explained in the row and the panel (D-022). |
+| **Fading receipts** (as first sketched) | Easy to miss and leaves no record (D-023). |
+
+All three stretch goals were built in the end. I first cut live conversation and refinement to protect the approval UX, then built both once the core was done and tested (D-004, superseded by D-033 and D-034).
+
+### With more time
+
+A stress test (D-035) showed where this breaks first: not event rate, which held 60 fps at 2,000 events a second, but long traces, which are now capped. The next steps, in order:
+
+| Next | Why |
+|---|---|
+| **Virtualize traces** | The cap draws the latest 50 steps and pages back from there. A virtualized list would let someone scroll a 10,000-step trace in one go; it needs a library or careful work around variable-height rows. |
+| **Per-slice subscriptions** | Components read the whole state, so the page shell, request form, conversation and Needs you panel re-render on every event. Subscribing each to only its slice, with an equality check, would leave just the row whose agent changed. |
+| **Event batching per frame** | React already merges events that arrive in the same task, which is why a 5,000-event burst draws in one frame. A real socket delivers messages in separate tasks; buffering them and dispatching once per animation frame would cap renders at one per frame whatever the rate. |
+| **Reconnect with replay** | A dropped stream isn't resumed. The reducer already ignores events it has seen, so reconnecting and replaying from the last `seq` would be safe; what's missing is the reconnect itself and a "Reconnecting…" state in the header. |
+| **A constant-cost reducer** | Each event copies the run's dedupe record and the agent's step list, so cost grows with run length (about 44 µs an event at 50,000). Keeping the dedupe record outside the state and storing steps in chunks would fix it. |
 
 ## Project layout
 
@@ -175,7 +201,7 @@ Each component has its own folder with its `.tsx`, `.css` and a `tests/` folder.
 ## Testing
 
 ```bash
-npm test             # 236 unit and integration tests, about 2 seconds
+npm test             # 242 unit and integration tests, about 2 seconds
 npm run e2e          # 12 browser tests × 2 builds, about 11 seconds (first: npx playwright install chromium)
 npm run typecheck    # TypeScript, strict
 npm run lint         # ESLint, including the components/ import boundary
@@ -185,7 +211,7 @@ npm run verify       # the challenge's own check that the mock behaves as docume
 | Layer | Tests | What they prove |
 |---|---|---|
 | State | 97 | Replaying the recorded fixture; out-of-order steps; a late step after `done`; duplicate events; gate closing; edit → revision 2 with the old one unapprovable; a refused action undone; never retrying → partial result; a retry replacing it; every kind of chat reply, and that chat can never approve, answer or cancel; refinement keeping earlier runs |
-| Components and features | 91 | Every card, the panel's ordering and hold, receipts, the edit sheet, the Result and earlier runs, the conversation, refining, focus moving as cards leave |
+| Components and features | 97 | Every card, the panel's ordering and hold, receipts, the edit sheet, the Result and earlier runs, the conversation, refining, focus moving as cards leave, a 3,000-step trace drawn a page at a time, and cards not re-rendered by another agent's events |
 | Whole app | 12 | Full runs through the real interface: retry, approve, answer, partial then updated, cancel, retry from chat, refine and compare |
 | Design tokens | 20 | No raw colours outside the tokens, every colour has a light and dark value, and **WCAG AA contrast for every text and background pair in both themes** |
 | Theme | 16 | Stored choice, system default, and the no-flash script using the same key as the app |
@@ -213,7 +239,8 @@ Several tests were checked by breaking the code on purpose (removing the step so
 
 - **Gates close by inference.** The stream has no "gate closed" event, so a gate is treated as closed when its agent emits anything later (D-019). A real backend should send it explicitly, and should also reject approvals of stale revisions itself.
 - **No reconnection.** A dropped stream isn't resumed. The reducer already ignores events it has seen, so replaying from the last `seq` on reconnect would be safe.
-- **Whole-state subscriptions.** Components re-render when any part of the state changes (unchanged rows are memoised). Fine for three agents; a run with dozens would want per-agent subscriptions.
+- **Whole-state subscriptions.** Components read the whole state, so the page shell, request form, conversation and Needs you panel re-render on every event; agent rows and Needs you cards are memoised and skip events that aren't theirs (D-035). Measured, this costs nothing visible: 60 fps at 2,000 events a second with the CPU slowed 4×. A run with dozens of agents would want per-agent subscriptions.
+- **Long runs slow the reducer gradually.** Each event copies the record of events already seen and that agent's step list, so the cost per event grows with the run: under 1 µs at 1,000 events, about 44 µs at 50,000 (measured). Nothing shows on screen at that size. Past it, keeping the dedupe record outside the state and storing steps in chunks would make each event cost the same however long the run.
 - **The orchestrator's chat is a stand-in.** It understands keywords, not language, and only reports on the run and retries. A real orchestrator would replace one function (D-034).
 - **Refining doesn't change the output.** The mock runs the same script whatever the request says, so a refined run's result matches the first; the interaction is what's shown (D-033).
 - **One session at a time**, in memory, and lost on reload.

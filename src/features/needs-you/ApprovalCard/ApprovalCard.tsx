@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Badge } from '../../../components/Badge/Badge';
 import { Button } from '../../../components/Button/Button';
 import { Card, CardBody, CardFoot, CardHead } from '../../../components/Card/Card';
@@ -24,9 +24,10 @@ interface ApprovalCardProps {
 /**
  * The confirmation gate is the product (brief): the effect is labelled, the draft is
  * readable in full, and the action is blocked until approved. Edit opens a sheet and
- * forces a fresh approval of the next revision (D-007, D-018).
+ * forces a fresh approval of the next revision (D-007, D-018). Memoised: another
+ * agent's events don't re-render it (D-035).
  */
-export function ApprovalCard({ agent, gate }: ApprovalCardProps) {
+export const ApprovalCard = memo(function ApprovalCard({ agent, gate }: ApprovalCardProps) {
   const store = useRunStore();
   const { linkedId, setLinked } = useLink();
   useUnlinkOnUnmount(agent.id);
@@ -111,4 +112,4 @@ export function ApprovalCard({ agent, gate }: ApprovalCardProps) {
       {editing && <EditSheet gate={gate} onSave={save} onClose={() => setEditing(false)} />}
     </Card>
   );
-}
+});

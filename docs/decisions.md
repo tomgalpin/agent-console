@@ -185,7 +185,7 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 **Decision:** Every agent's trace starts collapsed, including a failed agent's. It opens and closes only when the user presses the row's steps button, and stays open while new steps stream in.
 **Why:** Nothing on the page moves on its own (the stability rule from D-008), so the user is never reading a row that jumps. The failure is already explained in the row's status line and in Needs you, so the trace is supporting detail, not the message.
 **Alternatives:** Open a failed agent's trace automatically (shows the evidence at once, but shifts everything below it mid-read).
-**Trade-off:** One extra click to see the steps behind a failure.
+**Trade-off:** One extra click to see the steps behind a failure. A long trace opens on its latest steps only (D-035).
 
 ### D-023 · Handled items stay as receipts
 **Status:** Accepted · **Milestone:** M4 · **Area:** UX
@@ -283,3 +283,11 @@ Design, architecture and scope decisions for the Agent Orchestration Console, wi
 **Alternatives:** Canned replies that pretend to change the plan (looks like a feature, isn't one); leaving it cut (D-004).
 **Trade-off:** It understands keywords, not language: anything else gets a short list of what it can do. A real orchestrator would replace the one function; the interface wouldn't change.
 
+
+### D-035 · Long runs: traces drawn a page at a time, cards skip other agents' events
+**Status:** Accepted · **Milestone:** M6 · **Area:** Architecture
+
+**Decision:** An open trace draws only its latest 50 steps, with "Latest 50 of 3,334" and a **Show 50 earlier steps** button that adds a page at a time and moves focus to the earliest step it revealed. New steps keep the latest in view. The three Needs you cards are memoised like the agent rows, so one agent's events don't re-render another agent's card.
+**Why:** A stress test against the production build (a stand-in orchestrator sending up to 2,000 events a second, CPU slowed 4×) held 60 fps for any event rate and drew a 5,000-event burst in one frame, because React batches events that arrive together. What broke was length: opening a trace after 30,000 events put 20,000 elements on the page, took 2.5 s and dropped streaming to 11 fps. With the cap, the same trace opens in about 0.1 s with 200 elements and streams at 60 fps. The memo removes wasted renders the test counted: every research step re-rendered the scheduling question card.
+**Alternatives:** Virtualize the whole trace (keeps one long scroll, but adds a library and fights the variable-height rows); collapse old steps into a summary line (hides the audit trail); leave it (fine for this mock's 40 events, not for real runs).
+**Trade-off:** Reading far back takes several clicks; a full audit trail would belong in an export, not the row. The page shell, request form, conversation and panel still re-render on every event, because components read the whole state (D-017); measured, that costs nothing visible, so per-slice subscriptions stay on the list for later.
