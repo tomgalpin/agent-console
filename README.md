@@ -10,9 +10,7 @@ It's built against the challenge's mock orchestrator (`mock/orchestrator.js`, un
 
 A walkthrough of the console in under four minutes (3:48).
 
-<video controls src="Tom-Galpin--Demo-Screen-Recording.mp4" title="Agent orchestration console: demo"></video>
-
-If the player doesn't load: [watch or download the demo (MP4, 78 MB)](Tom-Galpin--Demo-Screen-Recording.mp4).
+[Watch or download the demo (MP4, 33 MB)](Tom-Galpin--Demo-Screen-Recording.mp4)
 
 
 ## What it demonstrates
