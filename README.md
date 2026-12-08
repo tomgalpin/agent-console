@@ -6,7 +6,16 @@ The design idea is one split: **watching on the left, deciding on the right.** A
 
 It's built against the challenge's mock orchestrator (`mock/orchestrator.js`, unchanged). There is no backend and no AI here: the front end is the whole exercise.
 
-What it demonstrates:
+## Demo video
+
+A walkthrough of the console in under four minutes (3:48).
+
+<video controls src="Tom-Galpin--Demo-Screen-Recording.mp4" title="Agent orchestration console: demo"></video>
+
+If the player doesn't load: [watch or download the demo (MP4, 78 MB)](Tom-Galpin--Demo-Screen-Recording.mp4).
+
+
+## What it demonstrates
 
 | Brief requirement | Where to see it |
 |---|---|
